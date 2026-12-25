@@ -28,6 +28,7 @@ jobs:
 
       - name: Build debug APK
         run: |
+          export GRADLE_USER_HOME=$HOME/.gradle
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
             ./gradlew :app:assembleDebug --no-daemon --stacktrace
