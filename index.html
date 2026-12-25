@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profit Calculator</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6ec; --accent:#2563eb; --good:#15803d; --bad:#b91c1c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --card:#1c212b; --text:#e8ebf0; --muted:#9aa3b2; --line:#2c3340; --accent:#60a5fa; --good:#4ade80; --bad:#f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Noto Sans Devanagari", sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+  .wrap { max-width: 900px; margin: 0 auto; display:grid; gap:16px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .wrap { grid-template-columns: 1fr 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .top { grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  .sub { color:var(--muted); font-size:13px; margin:8px 0 0; }
+  .lang { display:flex; border:1px solid var(--accent); border-radius:8px; overflow:hidden; }
+  .lang button { border:0; background:transparent; color:var(--accent); padding:7px 14px; font-size:14px; cursor:pointer; }
+  .lang button.active { background:var(--accent); color:#fff; }
+  label { display:block; font-size:14px; margin-bottom:10px; }
+  label small { display:block; color:var(--muted); font-size:12px; }
+  input[type=number], select { width:100%; padding:8px 10px; margin-top:4px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font-size:15px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:7px 0; border-bottom:1px solid var(--line); }
+  td.r { text-align:right; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight:700; border-bottom:none; padding-top:10px; }
+  .big { font-size:28px; font-weight:700; margin:4px 0 2px; }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  .note { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card top">
+    <h1 data-k="title"></h1>
+    <div class="lang">
+      <button id="btnHi" onclick="setLang('hi')">हिन्दी</button>
+      <button id="btnEn" onclick="setLang('en')">English</button>
+    </div>
+    <p class="sub" style="grid-column:1/-1;" data-k="formula"></p>
+  </div>
+
+  <div class="card">
+    <h2 data-k="inputs"></h2>
+    <label><span data-k="sp"></span><small data-k="spH"></small>
+      <input type="number" id="sp" value="499" step="any"></label>
+    <label><span data-k="cost"></span><small data-k="costH"></small>
+      <input type="number" id="cost" value="200" step="any"></label>
+    <label><span data-k="gst"></span><small data-k="gstH"></small>
+      <input type="number" id="gst" value="5" step="any"></label>
+    <label><span data-k="comm"></span><small data-k="commH"></small>
+      <input type="number" id="comm" value="10" step="any"></label>
+    <label><span data-k="closing"></span><small data-k="beforeGst"></small>
+      <input type="number" id="closing" value="20" step="any"></label>
+    <label><span data-k="ship"></span><small data-k="beforeGst"></small>
+      <input type="number" id="ship" value="60" step="any"></label>
+    <label><span data-k="ads"></span><small data-k="beforeGst"></small>
+      <input type="number" id="ads" value="25" step="any"></label>
+    <label><span data-k="pack"></span>
+      <input type="number" id="pack" value="10" step="any"></label>
+    <label><span data-k="misc"></span><small data-k="miscH"></small>
+      <input type="number" id="misc" value="5" step="any"></label>
+    <label><span data-k="ret"></span><small data-k="retH"></small>
+      <input type="number" id="ret" value="3" step="any"></label>
+    <label><span data-k="credit"></span>
+      <select id="credit">
+        <option value="yes" data-k="yes"></option>
+        <option value="no" data-k="no"></option>
+      </select></label>
+    <label><span data-k="orders"></span>
+      <input type="number" id="orders" value="100" step="1"></label>
+  </div>
+
+  <div class="card">
+    <h2 data-k="result"></h2>
+    <div data-k="perOrder"></div>
+    <div class="big" id="profitOne">—</div>
+    <div class="sub" id="pctSale"></div>
+    <table>
+      <tr><td data-k="rSp"></td><td class="r" id="t_sp"></td></tr>
+      <tr><td data-k="rGst"></td><td class="r" id="t_gst"></td></tr>
+      <tr><td data-k="rCost"></td><td class="r" id="t_cost"></td></tr>
+      <tr><td data-k="rFees"></td><td class="r" id="t_fees"></td></tr>
+      <tr><td data-k="rAds"></td><td class="r" id="t_ads"></td></tr>
+      <tr><td data-k="rPack"></td><td class="r" id="t_pack"></td></tr>
+      <tr><td data-k="rMisc"></td><td class="r" id="t_misc"></td></tr>
+      <tr><td data-k="rBefore"></td><td class="r" id="t_before"></td></tr>
+      <tr><td data-k="rRet"></td><td class="r" id="t_ret"></td></tr>
+      <tr class="total"><td data-k="rFinal"></td><td class="r" id="t_final"></td></tr>
+    </table>
+  </div>
+
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2 data-k="totalTitle"></h2>
+    <table>
+      <tr><td data-k="costPct"></td><td class="r" id="m_cost"></td></tr>
+      <tr><td><span data-k="totalRow"></span> (<span id="m_orders"></span>)</td><td class="r" id="m_total"></td></tr>
+    </table>
+    <p class="note" data-k="note"></p>
+  </div>
+
+</div>
+
+<script>
+  const T = {
+    hi: {
+      title: "प्रॉफिट कैलकुलेटर",
+      formula: "फॉर्मूला: प्रॉफिट = बिक्री मूल्य − बिक्री मूल्य में GST − प्रोडक्ट कॉस्ट − मार्केटप्लेस फीस − Ads − पैकेजिंग − अन्य खर्च − रिटर्न/RTO का औसत नुकसान",
+      inputs: "इनपुट",
+      sp: "बिक्री मूल्य (₹)", spH: "ग्राहक GST सहित जो देता है",
+      cost: "प्रोडक्ट कॉस्ट (₹)", costH: "एक पीस की लागत",
+      gst: "प्रोडक्ट पर GST (%)", gstH: "0 रखें अगर GST नहीं लगता",
+      comm: "कमीशन (%)", commH: "बिक्री मूल्य का %, GST से पहले",
+      closing: "क्लोज़िंग फीस (₹)", beforeGst: "GST से पहले",
+      ship: "शिपिंग फीस (₹)", ads: "Ads खर्च प्रति ऑर्डर (₹)",
+      pack: "पैकेजिंग (₹)",
+      misc: "अन्य खर्च (₹)", miscH: "ट्रांसपोर्ट आदि, प्रति ऑर्डर",
+      ret: "रिटर्न/RTO से नुकसान (%)", retH: "बिक्री मूल्य का औसत % हर ऑर्डर पर",
+      credit: "क्या आप GST क्रेडिट लेते हैं?",
+      yes: "हाँ", no: "नहीं (फीस और Ads पर 18% GST जुड़ेगा)",
+      orders: "भेजे गए ऑर्डर की संख्या",
+      result: "नतीजा", perOrder: "प्रति ऑर्डर प्रॉफिट",
+      rSp: "बिक्री मूल्य", rGst: "बिक्री मूल्य में GST", rCost: "प्रोडक्ट कॉस्ट",
+      rFees: "मार्केटप्लेस फीस (कमीशन + क्लोज़िंग + शिपिंग)", rAds: "Ads", rPack: "पैकेजिंग",
+      rMisc: "अन्य खर्च", rBefore: "प्रॉफिट (रिटर्न से पहले)",
+      rRet: "रिटर्न/RTO का औसत नुकसान", rFinal: "प्रति ऑर्डर प्रॉफिट",
+      totalTitle: "कुल प्रॉफिट", costPct: "प्रोडक्ट कॉस्ट पर प्रॉफिट %",
+      totalRow: "कुल प्रॉफिट", ordersWord: "ऑर्डर",
+      keepPct: (p) => "बिना GST वाली बिक्री का " + p + "% आपके पास बचता है",
+      note: "नोट: कमीशन फॉर्मूले के अनुसार बिक्री मूल्य (GST सहित) पर लगाया गया है। असली आंकड़े के लिए Seller Central की फीस मिलाएँ। TDS और TCS इसमें शामिल नहीं हैं। Storage fee अलग से जोड़ें।"
+    },
+    en: {
+      title: "Profit Calculator",
+      formula: "Formula: Profit = Selling price − GST in price − Product cost − Marketplace fees − Ads − Packaging − Misc cost − Average return/RTO loss",
+      inputs: "Inputs",
+      sp: "Selling price (₹)", spH: "What the customer pays, with GST",
+      cost: "Product cost (₹)", costH: "What one piece costs you",
+      gst: "GST on product (%)", gstH: "Put 0 if no GST is charged",
+      comm: "Commission (%)", commH: "% of selling price, before GST",
+      closing: "Closing fee (₹)", beforeGst: "Before GST",
+      ship: "Shipping fee (₹)", ads: "Ads cost per order (₹)",
+      pack: "Packaging (₹)",
+      misc: "Miscellaneous cost (₹)", miscH: "Transport or other costs, per order",
+      ret: "Losses due to returns / RTO (%)", retH: "% of selling price, average for every order",
+      credit: "Do you claim GST credit?",
+      yes: "Yes", no: "No (18% GST is added to fees and ads)",
+      orders: "Number of orders shipped",
+      result: "Result", perOrder: "Profit per order",
+      rSp: "Selling price", rGst: "GST in selling price", rCost: "Product cost",
+      rFees: "Marketplace fees (commission + closing + shipping)", rAds: "Ads", rPack: "Packaging",
+      rMisc: "Miscellaneous", rBefore: "Profit before returns",
+      rRet: "Average returns / RTO loss", rFinal: "Profit per order",
+      totalTitle: "Total profit", costPct: "Profit on product cost",
+      totalRow: "Total profit", ordersWord: "orders",
+      keepPct: (p) => "You keep " + p + "% of the sale value (without GST)",
+      note: "Note: Commission is applied on the selling price (including GST), as in the formula. For real figures, use the fees from Seller Central. TDS and TCS are not included. Add storage fees separately."
+    }
+  };
+
+  let lang = "hi";
+
+  function setLang(l) {
+    lang = l;
+    document.documentElement.lang = l;
+    document.querySelectorAll("[data-k]").forEach(el => {
+      const v = T[l][el.dataset.k];
+      if (typeof v === "string") el.textContent = v;
+    });
+    document.querySelector("#credit option[value=yes]").textContent = T[l].yes;
+    document.querySelector("#credit option[value=no]").textContent = T[l].no;
+    document.getElementById("btnHi").classList.toggle("active", l === "hi");
+    document.getElementById("btnEn").classList.toggle("active", l === "en");
+    calc();
+  }
+
+  const $ = id => document.getElementById(id);
+  const num = id => parseFloat($(id).value) || 0;
+  const rs = v => (v < 0 ? "−" : "") + "₹" + Math.abs(v).toFixed(2);
+
+  function calc() {
+    const sp = num("sp"), cost = num("cost"), gst = num("gst"), comm = num("comm");
+    const closing = num("closing"), ship = num("ship"), ads = num("ads");
+    const pack = num("pack"), misc = num("misc"), ret = num("ret");
+    const orders = num("orders");
+    const claim = $("credit").value === "yes";
+    const mult = claim ? 1 : 1.18;
+
+    const gstInPrice = gst > 0 ? sp - sp / (1 + gst / 100) : 0;
+    const commission = sp * comm / 100;
+    const fees = (commission + closing + ship) * mult;
+    const adsTotal = ads * mult;
+    const retLoss = sp * ret / 100;
+
+    const beforeRet = sp - gstInPrice - cost - fees - adsTotal - pack - misc;
+    const profit = beforeRet - retLoss;
+    const exGstSale = sp - gstInPrice;
+
+    $("t_sp").textContent = rs(sp);
+    $("t_gst").textContent = rs(-gstInPrice);
+    $("t_cost").textContent = rs(-cost);
+    $("t_fees").textContent = rs(-fees);
+    $("t_ads").textContent = rs(-adsTotal);
+    $("t_pack").textContent = rs(-pack);
+    $("t_misc").textContent = rs(-misc);
+    $("t_before").textContent = rs(beforeRet);
+    $("t_ret").textContent = rs(-retLoss);
+
+    const cls = profit >= 0 ? "pos" : "neg";
+    $("t_final").textContent = rs(profit);
+    $("t_final").className = "r " + cls;
+    $("profitOne").textContent = rs(profit);
+    $("profitOne").className = "big " + cls;
+
+    $("pctSale").textContent = exGstSale > 0
+      ? T[lang].keepPct((profit / exGstSale * 100).toFixed(1))
+      : "";
+    $("m_cost").textContent = cost > 0 ? (profit / cost * 100).toFixed(1) + "%" : "—";
+    $("m_orders").textContent = orders + " " + T[lang].ordersWord;
+    const total = profit * orders;
+    $("m_total").textContent = rs(total);
+    $("m_total").className = "r " + (total >= 0 ? "pos" : "neg");
+  }
+
+  document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", calc));
+  setLang("hi");
+</script>
+</body>
+</html>
